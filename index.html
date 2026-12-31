@@ -196,6 +196,32 @@
 </head>
 <body>
 
+  <!-- Staff PIN Lock Screen -->
+  <div id="pin-lock" style="position:fixed; inset:0; background:#0f2e1f; z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fff; width:100%; max-width:340px; padding:28px 24px; border-radius:14px; text-align:center; box-shadow:0 16px 40px rgba(0,0,0,0.3);">
+      <div style="font-size:32px; margin-bottom:6px;">🔐</div>
+      <h2 style="color:#143d22; font-size:20px; margin-bottom:4px;">Luitpar Staff Portal</h2>
+      <p style="color:#5c6e60; font-size:13px; margin-bottom:18px;">Enter your Staff PIN to manage orders</p>
+      <input
+        id="staffPinInput"
+        type="password"
+        inputmode="numeric"
+        maxlength="6"
+        placeholder="Enter PIN"
+        style="width:100%; padding:12px; font-size:18px; letter-spacing:4px; text-align:center; border:1px solid #cfd8cc; border-radius:8px; margin-bottom:12px;"
+        onkeydown="if(event.key==='Enter') unlockStaffPortal()"
+      />
+      <button
+        type="button"
+        onclick="unlockStaffPortal()"
+        style="width:100%; padding:12px; background:#143d22; color:#fff; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer;"
+      >
+        Unlock Portal
+      </button>
+      <p id="pinError" style="color:#b91c1c; font-size:12px; margin-top:10px; display:none;">Incorrect PIN. Try again.</p>
+    </div>
+  </div>
+
   <header>
     <div class="header-inner">
       <div class="brand">
@@ -204,6 +230,7 @@
       </div>
       <div class="header-btns">
         <button class="btn btn-refresh" onclick="loadOrders()">↻ Refresh Orders</button>
+        <button class="btn" style="background:rgba(255,255,255,0.15); color:#fff;" onclick="lockStaffPortal()">🔒 Lock</button>
       </div>
     </div>
   </header>
@@ -280,7 +307,30 @@
     const SUPABASE_KEY = 'sb_publishable_30QtILbD-3RwFDVImJ32WQ_4OJoW2wp';
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    // Change this to your own secret 4–6 digit PIN
+    const STAFF_PIN = '2468';
+
     let allOrders = [];
+
+    function unlockStaffPortal() {
+      const input = document.getElementById('staffPinInput').value.trim();
+      const errorEl = document.getElementById('pinError');
+      if (input === STAFF_PIN) {
+        sessionStorage.setItem('luitpar_staff_unlocked', 'true');
+        document.getElementById('pin-lock').style.display = 'none';
+        errorEl.style.display = 'none';
+        loadOrders();
+      } else {
+        errorEl.style.display = 'block';
+        document.getElementById('staffPinInput').value = '';
+      }
+    }
+
+    function lockStaffPortal() {
+      sessionStorage.removeItem('luitpar_staff_unlocked');
+      document.getElementById('staffPinInput').value = '';
+      document.getElementById('pin-lock').style.display = 'flex';
+    }
 
     function showToast(msg, isError = false) {
       const t = document.getElementById('toast');
@@ -455,7 +505,11 @@
       showToast(`Saved ${orderRef} → ${newOrderStatus} | ${newPayStatus}`);
     }
 
-    loadOrders();
+    // Auto-unlock if already unlocked in this tab session
+    if (sessionStorage.getItem('luitpar_staff_unlocked') === 'true') {
+      document.getElementById('pin-lock').style.display = 'none';
+      loadOrders();
+    }
   </script>
 </body>
 </html>
