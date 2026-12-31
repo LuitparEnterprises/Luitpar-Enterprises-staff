@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luitpar Staff Portal — Order Management</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --green-dark: #143d22;
+      --green-mid: #1e5631;
+      --green-soft: #eef5ea;
+      --bg: #f4f7f2;
+      --white: #ffffff;
+      --text: #1b2e20;
+      --muted: #5c6e60;
+      --border: #dce5d8;
+      --shadow: 0 4px 14px rgba(20, 61, 34, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    header {
+      background: var(--green-dark);
+      color: #fff;
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand h1 { font-size: 20px; letter-spacing: 0.2px; }
+    .brand small { color: #cce3c8; font-size: 12px; }
+    .header-btns { display: flex; gap: 10px; align-items: center; }
+    .btn {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-refresh { background: #fff; color: var(--green-dark); }
+    .btn-refresh:hover { background: var(--green-soft); }
+
+    .container {
+      max-width: 1320px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+
+    /* Summary Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat-card small { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .stat-card strong { display: block; font-size: 24px; color: var(--green-dark); margin-top: 4px; }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .toolbar input, .toolbar select {
+      padding: 9px 12px;
+      border: 1px solid #cfd8cc;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .toolbar input { flex: 1; min-width: 220px; }
+
+    /* Orders Table */
+    .table-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:hover { background: #fafcf9; }
+
+    .order-id { font-weight: 700; color: var(--green-dark); font-size: 13px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .utr-box {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 6px;
+      background: #f1f5ef;
+      border: 1px dashed #b9c9b4;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 11px;
+    }
+
+    select.status-select {
+      padding: 6px 8px;
+      border: 1px solid #c6d2c2;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #fff;
+      width: 145px;
+    }
+    .btn-save {
+      background: var(--green-dark);
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-save:hover { background: var(--green-mid); }
+    .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--green-dark);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 100;
+    }
+
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>🍃 Luitpar Enterprises — Staff Portal</h1>
+        <small>Live Supabase Order &amp; UPI Payment Management</small>
+      </div>
+      <div class="header-btns">
+        <button class="btn btn-refresh" onclick="loadOrders()">↻ Refresh Orders</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Summary Stats -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <small>Total Orders</small>
+        <strong id="stat-total">0</strong>
+      </div>
+      <div class="stat-card">
+        <small>Pending Fulfillment</small>
+        <strong id="stat-pending">0</strong>
+      </div>
+      <div class="stat-card">
+        <small>UTR / Payment Pending</small>
+        <strong id="stat-pay-pending">0</strong>
+      </div>
+      <div class="stat-card">
+        <small>Total Order Value</small>
+        <strong id="stat-revenue">₹0.00</strong>
+      </div>
+    </section>
+
+    <!-- Search & Filter -->
+    <section class="toolbar">
+      <input type="text" id="searchInput" placeholder="Search by Order ID, Customer Name, Phone, or UTR..." oninput="renderOrders()" />
+      <select id="filterStatus" onchange="renderOrders()">
+        <option value="All">All Order Statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Packed">Packed</option>
+        <option value="Shipped">Shipped</option>
+        <option value="Delivered">Delivered</option>
+      </select>
+      <select id="filterPayment" onchange="renderOrders()">
+        <option value="All">All Payment Statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Pending Payment">Pending Payment</option>
+        <option value="Verification Pending">Verification Pending</option>
+        <option value="Verified">Verified</option>
+        <option value="Paid">Paid</option>
+      </select>
+    </section>
+
+    <!-- Orders Table -->
+    <section class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID &amp; Date</th>
+              <th>Customer &amp; Delivery</th>
+              <th>Items / Summary</th>
+              <th>Total</th>
+              <th>UTR / Ref No.</th>
+              <th>Order Status</th>
+              <th>Payment Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody">
+            <tr><td colspan="8" style="text-align:center; padding:24px; color:#5c6e60;">Loading orders from Supabase...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://uqfkpcgbmhnbprnnncep.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_30QtILbD-3RwFDVImJ32WQ_4OJoW2wp';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let allOrders = [];
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.background = isError ? '#b91c1c' : '#143d22';
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    function formatDate(raw) {
+      if (!raw) return '-';
+      const clean = String(raw).split('T')[0];
+      const d = new Date(clean + 'T00:00:00');
+      if (isNaN(d.getTime())) return clean;
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function loadOrders() {
+      const tbody = document.getElementById('ordersBody');
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:24px; color:#5c6e60;">Refreshing live orders...</td></tr>';
+
+      const { data, error } = await supabaseClient
+        .from('customer_orders')
+        .select('*')
+        .order('order_date', { ascending: false })
+        .limit(200);
+
+      if (error) {
+        console.error('Load orders error:', error.message);
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#b91c1c;">Error loading orders: ${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+
+      allOrders = data || [];
+      updateStats();
+      renderOrders();
+    }
+
+    function updateStats() {
+      const total = allOrders.length;
+      const pending = allOrders.filter(o => {
+        const s = (o.order_status || o.status || '').toLowerCase();
+        return s === 'pending' || s === 'processing' || s === 'packed';
+      }).length;
+      const payPending = allOrders.filter(o => {
+        const p = (o.payment_status || '').toLowerCase();
+        return p.includes('pending') || p.includes('verification');
+      }).length;
+      const revenue = allOrders.reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-pending').textContent = pending;
+      document.getElementById('stat-pay-pending').textContent = payPending;
+      document.getElementById('stat-revenue').textContent = '₹' + revenue.toFixed(2);
+    }
+
+    function renderOrders() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const statusFilter = document.getElementById('filterStatus').value;
+      const payFilter = document.getElementById('filterPayment').value;
+
+      const filtered = allOrders.filter(o => {
+        const ref = (o.order_ref || o.order_id || '').toLowerCase();
+        const name = (o.customer_name || '').toLowerCase();
+        const phone = (o.phone || '').toLowerCase();
+        const utr = (o.utr_number || '').toLowerCase();
+        const orderStatus = o.order_status || o.status || 'Pending';
+        const payStatus = o.payment_status || 'Pending';
+
+        const matchesSearch = !q || ref.includes(q) || name.includes(q) || phone.includes(q) || utr.includes(q);
+        const matchesStatus = statusFilter === 'All' || orderStatus.toLowerCase() === statusFilter.toLowerCase();
+        const matchesPay = payFilter === 'All' || payStatus.toLowerCase() === payFilter.toLowerCase();
+
+        return matchesSearch && matchesStatus && matchesPay;
+      });
+
+      const tbody = document.getElementById('ordersBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:24px; color:#5c6e60;">No matching orders found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((o, idx) => {
+        const ref = o.order_ref || o.order_id;
+        const orderStatus = o.order_status || o.status || 'Pending';
+        const payStatus = o.payment_status || 'Pending';
+        const total = Number(o.total_amount || 0).toFixed(2);
+        const utrHtml = o.utr_number
+          ? `<span class="utr-box">${escapeHtml(o.utr_number)}</span>`
+          : `<span class="muted">Not submitted</span>`;
+
+        return `
+          <tr>
+            <td>
+              <div class="order-id">${escapeHtml(ref)}</div>
+              <div class="muted">${formatDate(o.order_date)}</div>
+            </td>
+            <td>
+              <strong>${escapeHtml(o.customer_name || '-')}</strong><br />
+              <span class="muted">${escapeHtml(o.phone || '-')}</span><br />
+              <span class="muted">${escapeHtml(o.address || '')}</span>
+            </td>
+            <td style="max-width:240px;">
+              <div style="font-size:12px; line-height:1.4;">${escapeHtml(o.product_name || '-')}</div>
+            </td>
+            <td><strong>₹${total}</strong></td>
+            <td>${utrHtml}</td>
+            <td>
+              <select class="status-select" id="os-${idx}">
+                ${['Pending', 'Packed', 'Shipped', 'Delivered'].map(s =>
+                  `<option value="${s}" ${orderStatus.toLowerCase() === s.toLowerCase() ? 'selected' : ''}>${s}</option>`
+                ).join('')}
+              </select>
+            </td>
+            <td>
+              <select class="status-select" id="ps-${idx}">
+                ${['Pending', 'Pending Payment', 'Verification Pending', 'Verified', 'Paid'].map(p =>
+                  `<option value="${p}" ${payStatus.toLowerCase() === p.toLowerCase() ? 'selected' : ''}>${p}</option>`
+                ).join('')}
+              </select>
+            </td>
+            <td>
+              <button class="btn-save" id="btn-${idx}" onclick="saveOrderStatus('${escapeHtml(ref)}', ${idx})">Save</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function saveOrderStatus(orderRef, idx) {
+      const btn = document.getElementById(`btn-${idx}`);
+      const newOrderStatus = document.getElementById(`os-${idx}`).value;
+      const newPayStatus = document.getElementById(`ps-${idx}`).value;
+
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const { error } = await supabaseClient
+        .from('customer_orders')
+        .update({
+          order_status: newOrderStatus,
+          status: newOrderStatus,
+          payment_status: newPayStatus
+        })
+        .or(`order_ref.eq.${orderRef},order_id.eq.${orderRef}`);
+
+      btn.disabled = false;
+      btn.textContent = 'Save';
+
+      if (error) {
+        console.error('Update error:', error.message);
+        showToast('Failed to update ' + orderRef + ': ' + error.message, true);
+        return;
+      }
+
+      const target = allOrders.find(o => (o.order_ref || o.order_id) === orderRef);
+      if (target) {
+        target.order_status = newOrderStatus;
+        target.status = newOrderStatus;
+        target.payment_status = newPayStatus;
+      }
+
+      updateStats();
+      showToast(`Saved ${orderRef} → ${newOrderStatus} | ${newPayStatus}`);
+    }
+
+    loadOrders();
+  </script>
+</body>
+</html>
